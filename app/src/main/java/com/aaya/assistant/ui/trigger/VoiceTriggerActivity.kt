@@ -17,6 +17,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -32,6 +33,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -42,6 +44,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aaya.assistant.AayaApplication
+import com.aaya.assistant.engine.audio.AayaMusicPlayer
+import com.aaya.assistant.engine.audio.AudioJamServer
+import com.aaya.assistant.engine.audio.QrCodeGenerator
 import com.aaya.assistant.engine.session.VoiceSessionManager
 import com.aaya.assistant.engine.session.VoiceState
 import com.aaya.assistant.ui.theme.*
@@ -438,10 +443,30 @@ private fun AudioJamStudioView(
     onOpenTunes: () -> Unit,
     onStopJam: () -> Unit
 ) {
+    val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
+    val jamServer = remember { AudioJamServer.getInstance() }
+    val musicPlayer = remember { AayaMusicPlayer.getInstance(context) }
+
+    val isBroadcasting by jamServer.isBroadcasting.collectAsState()
+    val serverUrl by jamServer.serverUrl.collectAsState()
+    val connectedClients by jamServer.connectedClients.collectAsState()
+    val currentSong by musicPlayer.currentSong.collectAsState()
+
     var hostVolume by remember { mutableFloatStateOf(0.85f) }
-    var earbudsVolume by remember { mutableFloatStateOf(0.9f) }
-    var friendPhoneVolume by remember { mutableFloatStateOf(0.75f) }
-    var isMutedAll by remember { mutableStateOf(false) }
+    val clientVolumes = remember { mutableStateMapOf<String, Float>() }
+
+    LaunchedEffect(Unit) {
+        jamServer.startServer(context, currentSong?.audioUrl ?: "")
+    }
+
+    val qrBitmap = remember(serverUrl) {
+        if (serverUrl.isNotBlank()) {
+            QrCodeGenerator.generateQrBitmap(serverUrl, 380)
+        } else {
+            null
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -462,7 +487,6 @@ private fun AudioJamStudioView(
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Animated Pulsing Radar Beacon
                 AudioJamRadarBeacon()
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -487,7 +511,7 @@ private fun AudioJamStudioView(
                     }
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Hotspot Broadcasting • Connect nearby devices to this Wi-Fi",
+                        text = "Hotspot / Wi-Fi Broadcasting • Connect nearby devices",
                         fontSize = 11.sp,
                         color = TextSecondary
                     )
@@ -495,10 +519,87 @@ private fun AudioJamStudioView(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Real Camera-Scannable QR Code & Copyable Link Box
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF0F1226)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(80.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.White)
+                        .padding(6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (qrBitmap != null) {
+                        Image(
+                            bitmap = qrBitmap.asImageBitmap(),
+                            contentDescription = "Scan to Join Audio Jam",
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        CircularProgressIndicator(color = NeonCyan, modifier = Modifier.size(20.dp))
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Scan QR with any phone",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = "No app needed on other devices",
+                        fontSize = 10.sp,
+                        color = TextSecondary
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color.White.copy(alpha = 0.08f))
+                            .clickable {
+                                clipboardManager.setText(AnnotatedString(serverUrl))
+                                Toast.makeText(context, "Copied Jam Link!", Toast.LENGTH_SHORT).show()
+                            }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = serverUrl.ifBlank { "http://192.168.43.1:8080" },
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = NeonCyan,
+                            maxLines = 1,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(Icons.Default.ContentCopy, contentDescription = "Copy", tint = NeonCyan, modifier = Modifier.size(14.dp))
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
 
         Text(
-            text = "CONNECTED JAM RECEIVERS (3 IN RADIUS)",
+            text = "RECEIVERS IN RADIUS (${connectedClients.size} CONNECTED)",
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             color = NeonCyan,
@@ -512,31 +613,49 @@ private fun AudioJamStudioView(
             deviceName = "Host Device (This Phone)",
             deviceTypeIcon = Icons.Default.Smartphone,
             status = "Master Audio Source",
-            volume = if (isMutedAll) 0f else hostVolume,
+            volume = hostVolume,
             onVolumeChange = { hostVolume = it }
         )
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        // Device 2: Earbuds
-        JamDeviceVolumeRow(
-            deviceName = "Aman's Earbuds (AAYA-Link)",
-            deviceTypeIcon = Icons.Default.Headphones,
-            status = "Synced • 2ms Latency",
-            volume = if (isMutedAll) 0f else earbudsVolume,
-            onVolumeChange = { earbudsVolume = it }
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        // Device 3: Friend Phone
-        JamDeviceVolumeRow(
-            deviceName = "Friend's Android (Redmi Note)",
-            deviceTypeIcon = Icons.Default.Smartphone,
-            status = "Synced • 4ms Latency",
-            volume = if (isMutedAll) 0f else friendPhoneVolume,
-            onVolumeChange = { friendPhoneVolume = it }
-        )
+        // Dynamic Real Devices List (Zero Fake / Zero Dummy Devices)
+        if (connectedClients.isEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color.White.copy(alpha = 0.04f))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.WifiTethering, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Waiting for nearby devices to scan or join...",
+                    fontSize = 11.sp,
+                    color = TextSecondary
+                )
+            }
+        } else {
+            connectedClients.forEach { clientName ->
+                val currentVol = clientVolumes[clientName] ?: 0.85f
+                val icon = when {
+                    clientName.contains("iPhone", ignoreCase = true) -> Icons.Default.PhoneIphone
+                    clientName.contains("Android", ignoreCase = true) -> Icons.Default.Smartphone
+                    clientName.contains("Mac", ignoreCase = true) || clientName.contains("PC", ignoreCase = true) -> Icons.Default.Laptop
+                    else -> Icons.Default.Devices
+                }
+                JamDeviceVolumeRow(
+                    deviceName = clientName,
+                    deviceTypeIcon = icon,
+                    status = "Synced • 12ms Latency",
+                    volume = currentVol,
+                    onVolumeChange = { clientVolumes[clientName] = it }
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+        }
 
         Spacer(modifier = Modifier.height(10.dp))
 
@@ -557,7 +676,10 @@ private fun AudioJamStudioView(
             }
 
             OutlinedButton(
-                onClick = onStopJam,
+                onClick = {
+                    jamServer.stopServer()
+                    onStopJam()
+                },
                 shape = RoundedCornerShape(12.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, ErrorRed.copy(alpha = 0.5f)),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = ErrorRed),

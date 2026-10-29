@@ -46,6 +46,7 @@ fun AmbientMusicPill(
     val musicPlayer = remember { AayaMusicPlayer.getInstance(context) }
     val jamServer = remember { AudioJamServer.getInstance() }
     val isJamActive by jamServer.isBroadcasting.collectAsState()
+    val connectedClients by jamServer.connectedClients.collectAsState()
 
     val infiniteTransition = rememberInfiniteTransition(label = "VinylSpin")
     val rotation by infiniteTransition.animateFloat(
@@ -66,7 +67,7 @@ fun AmbientMusicPill(
             .fillMaxWidth()
             .border(
                 1.5.dp,
-                Brush.horizontalGradient(listOf(NeonCyan, RadiantPurple, ElectricViolet)),
+                Brush.horizontalGradient(if (isJamActive) listOf(SuccessGreen, NeonCyan, RadiantPurple) else listOf(NeonCyan, RadiantPurple, ElectricViolet)),
                 RoundedCornerShape(32.dp)
             )
             .clickable { onOpenPlayer() }
@@ -90,13 +91,13 @@ fun AmbientMusicPill(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(Brush.radialGradient(listOf(NeonCyan, Color.Black)))
+                        .background(Brush.radialGradient(if (isJamActive) listOf(SuccessGreen, Color.Black) else listOf(NeonCyan, Color.Black)))
                 )
                 Box(
                     modifier = Modifier
                         .size(10.dp)
                         .clip(CircleShape)
-                        .background(Color.White)
+                        .background(if (isJamActive) SuccessGreen else Color.White)
                 )
             }
 
@@ -119,18 +120,28 @@ fun AmbientMusicPill(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(SuccessGreen.copy(alpha = 0.2f))
-                                .padding(horizontal = 4.dp, vertical = 1.dp)
+                                .padding(horizontal = 5.dp, vertical = 1.dp)
                         ) {
-                            Text("JAM", fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, color = SuccessGreen)
+                            Text("JAMMER", fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, color = SuccessGreen)
                         }
                     }
                 }
-                Text(
-                    text = "${currentSong.artist} • ${if (isPlaying) "Playing" else "Paused"}",
-                    fontSize = 10.sp,
-                    color = TextSecondary,
-                    maxLines = 1
-                )
+                if (isJamActive) {
+                    Text(
+                        text = "Jammer Broadcasting • ${connectedClients.size} in sync",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SuccessGreen,
+                        maxLines = 1
+                    )
+                } else {
+                    Text(
+                        text = "${currentSong.artist} • ${if (isPlaying) "Playing" else "Paused"}",
+                        fontSize = 10.sp,
+                        color = TextSecondary,
+                        maxLines = 1
+                    )
+                }
             }
 
             // Quick Play / Pause Button

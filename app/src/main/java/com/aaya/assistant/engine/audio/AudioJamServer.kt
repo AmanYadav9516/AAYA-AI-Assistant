@@ -81,18 +81,37 @@ class AudioJamServer private constructor() {
     private fun handleClient(socket: Socket, clientIp: String) {
         scope.launch {
             try {
-                // Register connected client
-                val current = _connectedClients.value.toMutableList()
-                if (!current.contains(clientIp)) {
-                    current.add(clientIp)
-                    _connectedClients.value = current
-                }
-
                 val reader = BufferedReader(InputStreamReader(socket.getInputStream()))
                 val writer = PrintWriter(socket.getOutputStream(), true)
 
                 val requestLine = reader.readLine() ?: ""
                 Log.d(TAG, "Request from $clientIp: $requestLine")
+
+                var userAgent = ""
+                var headerLine = reader.readLine()
+                while (!headerLine.isNullOrBlank()) {
+                    if (headerLine.startsWith("User-Agent:", ignoreCase = true)) {
+                        userAgent = headerLine.substringAfter(":").trim()
+                    }
+                    headerLine = reader.readLine()
+                }
+
+                val deviceLabel = when {
+                    userAgent.contains("iPhone", ignoreCase = true) -> "Apple iPhone"
+                    userAgent.contains("iPad", ignoreCase = true) -> "Apple iPad"
+                    userAgent.contains("Android", ignoreCase = true) -> "Android Device"
+                    userAgent.contains("Macintosh", ignoreCase = true) -> "MacBook / Mac"
+                    userAgent.contains("Windows", ignoreCase = true) -> "Windows PC"
+                    else -> "Web Receiver"
+                }
+                val clientDisplayName = "$deviceLabel ($clientIp)"
+
+                // Register connected client dynamically
+                val current = _connectedClients.value.toMutableList()
+                if (!current.contains(clientDisplayName)) {
+                    current.add(clientDisplayName)
+                    _connectedClients.value = current
+                }
 
                 if (requestLine.startsWith("GET /stream")) {
                     // Redirect to current audio stream or send live stream headers
@@ -141,15 +160,30 @@ class AudioJamServer private constructor() {
 
     private fun getLocalIpAddress(context: Context): String {
         try {
-            val interfaces = NetworkInterface.getNetworkInterfaces()
-            while (interfaces.hasMoreElements()) {
-                val intf = interfaces.nextElement()
+            val interfaces = NetworkInterface.getNetworkInterfaces()?.toList() ?: emptyList()
+            // 1st Priority: Wi-Fi or Personal Hotspot (192.168.x.x)
+            for (intf in interfaces) {
+                if (intf.isLoopback || !intf.isUp) continue
                 val addrs = intf.inetAddresses
                 while (addrs.hasMoreElements()) {
                     val addr = addrs.nextElement()
                     if (!addr.isLoopbackAddress && addr is Inet4Address) {
                         val host = addr.hostAddress ?: ""
-                        if (host.startsWith("192.168.") || host.startsWith("10.") || host.startsWith("172.")) {
+                        if (host.startsWith("192.168.")) {
+                            return host
+                        }
+                    }
+                }
+            }
+            // 2nd Priority: Local LAN (172.16-31.x.x or 10.x.x.x)
+            for (intf in interfaces) {
+                if (intf.isLoopback || !intf.isUp) continue
+                val addrs = intf.inetAddresses
+                while (addrs.hasMoreElements()) {
+                    val addr = addrs.nextElement()
+                    if (!addr.isLoopbackAddress && addr is Inet4Address) {
+                        val host = addr.hostAddress ?: ""
+                        if (host.startsWith("172.") || host.startsWith("10.")) {
                             return host
                         }
                     }

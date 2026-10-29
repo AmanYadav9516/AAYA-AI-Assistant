@@ -14,8 +14,8 @@ android {
         applicationId = "com.aaya.assistant"
         minSdk = 26
         targetSdk = 34
-        versionCode = 11
-        versionName = "3.4.1"
+        versionCode = 12
+        versionName = "3.4.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -94,4 +94,5 @@ dependencies {
     implementation(libs.firebase.firestore)
     implementation(libs.play.services.auth)
     implementation(libs.coil.compose)
+    implementation(libs.zxing.core)
 }

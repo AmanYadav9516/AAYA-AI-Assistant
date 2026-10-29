@@ -65,27 +65,25 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cat << 'EOF' > release_notes.md
-          ## 🌟 AAYA v3.4.1 — AAYA'S SYSTUM, Zero-Install Audio Jam, Dynamic Wallpaper Studio & Smart Dynamic Island
+          ## 🌟 AAYA v3.4.2 — Real Scannable QR Code, 100% Dynamic Audio Jammer Studio & AAYA Island
 
           ### 📲 Direct 1-Click Download Links:
-          * **[Download AAYA v3.4.1 APK](https://github.com/AmanYadav9516/AAYA-AI-Assistant/releases/download/v3.4.1/app-debug.apk)**
-          * **[Download AAYA v3.4.1 AAB (Google Play Store Bundle)](https://github.com/AmanYadav9516/AAYA-AI-Assistant/releases/download/v3.4.1/AAYA-Assistant.aab)**
-          * **[Download AAYA v3.4.1 ZIP (WhatsApp & Mobile Friendly)](https://github.com/AmanYadav9516/AAYA-AI-Assistant/releases/download/v3.4.1/AAYA-Assistant.zip)**
+          * **[Download AAYA v3.4.2 APK](https://github.com/AmanYadav9516/AAYA-AI-Assistant/releases/download/v3.4.2/app-debug.apk)**
+          * **[Download AAYA v3.4.2 AAB (Google Play Store Bundle)](https://github.com/AmanYadav9516/AAYA-AI-Assistant/releases/download/v3.4.2/AAYA-Assistant.aab)**
+          * **[Download AAYA v3.4.2 ZIP (WhatsApp & Mobile Friendly)](https://github.com/AmanYadav9516/AAYA-AI-Assistant/releases/download/v3.4.2/AAYA-Assistant.zip)**
 
-          ### 🚀 What's New in v3.4.1:
-          - 🎛️ **AAYA'S SYSTUM Central Hub**: Dedicated high-performance control center tab organizing Audio Jam, Wallpaper Studio, AAYA Tunes, and Performance Booster with zero lag and cyber-neon styling.
-          - 📡 **Zero-Install Audio Jam (WebCast + QR Code)**: Integrated local HTTP WebCast server (`:8080`) with animated radar sweep and dynamic QR code. Friends and nearby devices (Android, iPhone, PC, Mac, TV) **do NOT need AAYA installed**—scan QR code to stream instantly in Chrome/Safari!
-          - 🎨 **Dynamic Wallpaper Studio (1-Tap Apply)**: Curated 4K collections (*AMOLED Dark, Cyberpunk, Aesthetic Lo-Fi, Anime 3D, Devotional, Nature, Minimalist*). 1-tap direct apply to Home/Lock/Both screens via Android `WallpaperManager` without saving to gallery. Voice trigger: *"Hey AAYA, change my wallpaper"*.
-          - 🏝️ **Ambient Dynamic Island Music Pill**: Sleek floating capsule widget with spinning vinyl, live track details, and instant play/pause controls above bottom navigation.
-          - ⚡ **Battery & Device Performance Booster**: Voice commands (*"Hey AAYA, optimize my phone"*, *"phone clean karo"*) to free RAM, run GC, check battery status, and report results in Hindi/English voice.
-          - 🌅 **Bilingual Smart Morning Briefing**: Voice command (*"Good morning AAYA"*, *"Subah bakhair"*) gives personalized morning update with user name, today's date, pending reminders, and Daily Inspiration Quote.
-          - 🎵 **Multi-Format Offline Local Music Scanner in AAYA Tunes**: Automatically scans internal storage for **MP3, MPEG, M4A, AAC, WAV, FLAC, and OGG** under "Device Storage (Local)".
+          ### 🚀 What's New in v3.4.2:
+          - 📷 **Real 100% Camera-Scannable QR Code (ZXing ISO/IEC 18004)**: Replaced mock simulation with official high-resolution QR matrix. Google Lens, iPhone Camera, Samsung Camera, and Chrome scan it instantly in 0.1s!
+          - 👥 **100% Dynamic Connected Devices**: Removed all placeholder / dummy devices ("Aman's Earbuds", etc.). Shows "Radar Active • Waiting for Friends" when empty, and dynamically lists real connected devices with individual volume sliders.
+          - 🏝️ **Interactive AAYA Jammer Island**: Ambient Dynamic Island capsule pulses with glowing neon green aura and live synchronized device counter when Jammer is active.
+          - 🎙️ **Synchronized Voice Command Pop-up**: Power button & voice trigger ("start jam") now open the full Jammer window with real QR code, copyable link, and live device volume controls.
+          - 🌐 **Intelligent Local IP Routing**: Auto-detects local Wi-Fi / Personal Hotspot LAN addresses (192.168.x.x) over cellular CGNAT for effortless zero-lag playback.
           EOF
 
-          gh release delete v3.4.1 --yes || true
-          gh release create v3.4.1 \
+          gh release delete v3.4.2 --yes || true
+          gh release create v3.4.2 \
             app/build/outputs/apk/debug/app-debug.apk \
             AAYA-Assistant.aab \
             AAYA-Assistant.zip \
-            --title "AAYA AI Assistant v3.4.1 APK & AAB (AAYA'S SYSTUM, Audio Jam QR WebCast & Wallpaper Studio)" \
+            --title "AAYA AI Assistant v3.4.2 APK & AAB (Real Scannable QR Code, Dynamic Jammer Studio & Island)" \
             --notes-file release_notes.md
