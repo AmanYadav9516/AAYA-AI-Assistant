@@ -65,25 +65,25 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cat << 'EOF' > release_notes.md
-          ## 🌟 AAYA v3.4.2 — Real Scannable QR Code, 100% Dynamic Audio Jammer Studio & AAYA Island
+          ## 🌟 AAYA v3.5.0 — Jarvis Particle Cloud UI, Smart Shield, Auto-Care & Ultimate Assistant
 
           ### 📲 Direct 1-Click Download Links:
-          * **[Download AAYA v3.4.2 APK](https://github.com/AmanYadav9516/AAYA-AI-Assistant/releases/download/v3.4.2/app-debug.apk)**
-          * **[Download AAYA v3.4.2 AAB (Google Play Store Bundle)](https://github.com/AmanYadav9516/AAYA-AI-Assistant/releases/download/v3.4.2/AAYA-Assistant.aab)**
-          * **[Download AAYA v3.4.2 ZIP (WhatsApp & Mobile Friendly)](https://github.com/AmanYadav9516/AAYA-AI-Assistant/releases/download/v3.4.2/AAYA-Assistant.zip)**
+          * **[Download AAYA v3.5.0 APK](https://github.com/AmanYadav9516/AAYA-AI-Assistant/releases/download/v3.5.0/app-debug.apk)**
+          * **[Download AAYA v3.5.0 AAB (Google Play Store Bundle)](https://github.com/AmanYadav9516/AAYA-AI-Assistant/releases/download/v3.5.0/AAYA-Assistant.aab)**
+          * **[Download AAYA v3.5.0 ZIP (WhatsApp & Mobile Friendly)](https://github.com/AmanYadav9516/AAYA-AI-Assistant/releases/download/v3.5.0/AAYA-Assistant.zip)**
 
-          ### 🚀 What's New in v3.4.2:
-          - 📷 **Real 100% Camera-Scannable QR Code (ZXing ISO/IEC 18004)**: Replaced mock simulation with official high-resolution QR matrix. Google Lens, iPhone Camera, Samsung Camera, and Chrome scan it instantly in 0.1s!
-          - 👥 **100% Dynamic Connected Devices**: Removed all placeholder / dummy devices ("Aman's Earbuds", etc.). Shows "Radar Active • Waiting for Friends" when empty, and dynamically lists real connected devices with individual volume sliders.
-          - 🏝️ **Interactive AAYA Jammer Island**: Ambient Dynamic Island capsule pulses with glowing neon green aura and live synchronized device counter when Jammer is active.
-          - 🎙️ **Synchronized Voice Command Pop-up**: Power button & voice trigger ("start jam") now open the full Jammer window with real QR code, copyable link, and live device volume controls.
-          - 🌐 **Intelligent Local IP Routing**: Auto-detects local Wi-Fi / Personal Hotspot LAN addresses (192.168.x.x) over cellular CGNAT for effortless zero-lag playback.
+          ### 🚀 What's New in v3.5.0:
+          - 🌌 **Jarvis 3D Particle Cloud Home & Liquid-Glass Dock**: Freely floating 3D neon dots react live to your voice beats, paired with a floating liquid-glass bottom dock & mixed typography!
+          - 🛡️ **Phase 1 (Smart OTP Vault & VIP Shield)**: 100% On-Device OTP reader (zero cloud), 1-tap copy pill, VIP notification filter with custom haptics, and expanded relationship aliases (Papa, Mummy, Boss, Best Friend, Professor).
+          - ⚡ **Phase 2 (Smart Routines, Sleep, Battery & Network Intel)**: 1-command Class & Sleep modes that restore previous settings, custom battery thresholds, 85% health alerts, fast-drain detector, and network recovery alerts.
+          - 📞 **Phase 3 (Call Blocker, Missed Call Auto-SMS, AI Digest & Reply Studio)**: Android CallScreeningService blocking, anti-duplicate missed call SMS, *"Tell me what I missed"* digest, and glowing liquid-glass Reply Studio popup.
+          - ✨ **What's New & Upcoming Lab**: Dedicated showcase for current model features and animated upcoming previews (including Audio Jam direct-stream upgrade).
           EOF
 
-          gh release delete v3.4.2 --yes || true
-          gh release create v3.4.2 \
+          gh release delete v3.5.0 --yes || true
+          gh release create v3.5.0 \
             app/build/outputs/apk/debug/app-debug.apk \
             AAYA-Assistant.aab \
             AAYA-Assistant.zip \
-            --title "AAYA AI Assistant v3.4.2 APK & AAB (Real Scannable QR Code, Dynamic Jammer Studio & Island)" \
+            --title "AAYA AI Assistant v3.5.0 APK & AAB (Jarvis Particle Cloud, Smart Shield & Auto-Care)" \
             --notes-file release_notes.md

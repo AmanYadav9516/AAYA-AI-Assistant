@@ -351,6 +351,24 @@ fun MainAppScaffold(
     val scheduledTasks by app.database.aayaDao().getPendingScheduledTasks().collectAsState(initial = emptyList())
     val auditLogs by app.database.aayaDao().getRecentAuditLogs().collectAsState(initial = emptyList())
 
+    val pendingReplyPopup by com.aaya.assistant.engine.comm.IntelligentReplyAssistant.pendingReplyPopup.collectAsState()
+    var showWhatsNewModal by remember { mutableStateOf(false) }
+    var whatsNewTab by remember { mutableIntStateOf(0) }
+
+    pendingReplyPopup?.let { replyReq ->
+        com.aaya.assistant.ui.comm.ReplyAssistantDialog(
+            request = replyReq,
+            onDismiss = { com.aaya.assistant.engine.comm.IntelligentReplyAssistant.dismissDraftPopup() }
+        )
+    }
+
+    if (showWhatsNewModal) {
+        com.aaya.assistant.ui.systum.WhatsNewAndUpcomingDialog(
+            initialTab = whatsNewTab,
+            onDismiss = { showWhatsNewModal = false }
+        )
+    }
+
     if (showVoiceCustomizer) {
         VoiceCustomizerDialog(
             ttsManager = ttsManager,
@@ -366,51 +384,75 @@ fun MainAppScaffold(
     }
 
     Scaffold(
+        containerColor = DeepIndigoBg,
         bottomBar = {
-            NavigationBar(
-                containerColor = SurfaceDark,
-                contentColor = NeonCyan
+            // Floating Liquid-Glass Blur Window Dock
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
             ) {
-                NavigationBarItem(
-                    selected = currentNavIndex == 0,
-                    onClick = { onNavIndexChange(0) },
-                    icon = { Icon(Icons.Default.GraphicEq, contentDescription = "AAYA") },
-                    label = { Text("Assistant", fontSize = 10.sp) }
-                )
-                NavigationBarItem(
-                    selected = currentNavIndex == 1,
-                    onClick = { onNavIndexChange(1) },
-                    icon = {
-                        BadgedBox(
-                            badge = {
-                                Badge(containerColor = NeonCyan) {
-                                    Text("PRO", fontSize = 8.sp, fontWeight = FontWeight.Bold, color = DeepIndigoBg)
-                                }
+                Surface(
+                    shape = RoundedCornerShape(28.dp),
+                    color = Color(0xFF101436).copy(alpha = 0.86f),
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.2.dp,
+                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            listOf(NeonCyan.copy(alpha = 0.65f), RadiantPurple.copy(alpha = 0.6f), ElectricViolet.copy(alpha = 0.65f))
+                        )
+                    ),
+                    shadowElevation = 22.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val navItems = listOf(
+                            Triple(0, "AAYA", Icons.Default.GraphicEq),
+                            Triple(1, "SYSTUM", Icons.Default.Tune),
+                            Triple(2, "Hub", Icons.Default.EventNote),
+                            Triple(3, "Memory", Icons.Default.Psychology),
+                            Triple(4, "Settings", Icons.Default.Settings)
+                        )
+                        navItems.forEach { (idx, label, icon) ->
+                            val selected = currentNavIndex == idx
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(
+                                        if (selected) NeonCyan.copy(alpha = 0.16f)
+                                        else Color.Transparent
+                                    )
+                                    .border(
+                                        width = if (selected) 1.dp else 0.dp,
+                                        color = if (selected) NeonCyan.copy(alpha = 0.5f) else Color.Transparent,
+                                        shape = RoundedCornerShape(20.dp)
+                                    )
+                                    .clickable { onNavIndexChange(idx) }
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = label,
+                                    tint = if (selected) NeonCyan else TextSecondary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = label,
+                                    fontSize = 10.sp,
+                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
+                                    color = if (selected) NeonCyan else TextSecondary
+                                )
                             }
-                        ) {
-                            Icon(Icons.Default.Tune, contentDescription = "SYSTUM", tint = if (currentNavIndex == 1) NeonCyan else TextSecondary)
                         }
-                    },
-                    label = { Text("SYSTUM", fontSize = 10.sp, fontWeight = if (currentNavIndex == 1) FontWeight.Bold else FontWeight.Normal) }
-                )
-                NavigationBarItem(
-                    selected = currentNavIndex == 2,
-                    onClick = { onNavIndexChange(2) },
-                    icon = { Icon(Icons.Default.EventNote, contentDescription = "Hub") },
-                    label = { Text("Hub", fontSize = 10.sp) }
-                )
-                NavigationBarItem(
-                    selected = currentNavIndex == 3,
-                    onClick = { onNavIndexChange(3) },
-                    icon = { Icon(Icons.Default.Psychology, contentDescription = "Memory") },
-                    label = { Text("Memory", fontSize = 10.sp) }
-                )
-                NavigationBarItem(
-                    selected = currentNavIndex == 4,
-                    onClick = { onNavIndexChange(4) },
-                    icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") },
-                    label = { Text("Settings", fontSize = 10.sp) }
-                )
+                    }
+                }
             }
         }
     ) { innerPadding ->
@@ -435,7 +477,15 @@ fun MainAppScaffold(
                     onNavigateToHub = { onNavIndexChange(2) },
                     onOpenVoiceStudio = { showVoiceCustomizer = true },
                     onOpenFestivalCard = { fest -> selectedFestivalForDialog = fest },
-                    onSpeakQuote = { quoteText -> ttsManager.speak(quoteText) }
+                    onSpeakQuote = { quoteText -> ttsManager.speak(quoteText) },
+                    onOpenWhatsNew = {
+                        whatsNewTab = 0
+                        showWhatsNewModal = true
+                    },
+                    onOpenUpcoming = {
+                        whatsNewTab = 1
+                        showWhatsNewModal = true
+                    }
                 )
                 1 -> AayaSystumScreen(
                     onOpenTunes = onOpenAayaTunes,
@@ -555,30 +605,42 @@ fun HomeScreen(
     onNavigateToHub: () -> Unit,
     onOpenVoiceStudio: () -> Unit,
     onOpenFestivalCard: (com.aaya.assistant.data.model.FestivalModel) -> Unit,
-    onSpeakQuote: (String) -> Unit
+    onSpeakQuote: (String) -> Unit,
+    onOpenWhatsNew: () -> Unit = {},
+    onOpenUpcoming: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     val prefs = AayaApplication.instance.preferenceManager
     val userName = prefs.userName.ifBlank { "Friend" }
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
     val greeting = when {
-        hour in 5..11 -> "Good morning, $userName! ☀️"
-        hour in 12..16 -> "Good afternoon, $userName! 🌤️"
-        hour in 17..21 -> "Good evening, $userName! 🌅"
-        else -> "Good night, $userName! 🌙"
+        hour in 5..11 -> "Good morning, $userName"
+        hour in 12..16 -> "Good afternoon, $userName"
+        hour in 17..21 -> "Good evening, $userName"
+        else -> "Good night, $userName"
     }
 
-    val dailyQuote = remember { QuoteLibrary.getQuoteOfTheDay() }
-    val upcomingFestival = remember { FestivalManager.getUpcomingFestival() }
+    val latestOtp by com.aaya.assistant.engine.shield.OtpAndVipShieldManager.latestOtp.collectAsState()
 
-    LazyColumn(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .background(
+                androidx.compose.ui.graphics.Brush.radialGradient(
+                    colors = listOf(
+                        Color(0xFF141B4D),
+                        DeepIndigoBg,
+                        Color(0xFF050714)
+                    )
+                )
+            )
+            .padding(horizontal = 20.dp, vertical = 16.dp)
     ) {
-        // App Header & Personal Greeting
-        item {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -586,399 +648,144 @@ fun HomeScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
+                        text = "AAYA NEURAL CORE • v3.5.0",
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = NeonCyan,
+                        letterSpacing = 1.4.sp
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
                         text = greeting,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
-                    Text(
-                        text = "AAYA Companion & Lifestyle AI",
-                        fontSize = 12.sp,
-                        color = NeonCyan
-                    )
                 }
-                // Voice Studio Quick Button
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(RadiantPurple.copy(alpha = 0.25f))
-                        .border(1.dp, RadiantPurple.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(GlassSurface)
+                        .border(1.dp, RadiantPurple.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
                         .clickable { onOpenVoiceStudio() }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.GraphicEq, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = prefs.voicePreset.lowercase().replaceFirstChar { it.uppercase() },
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary
-                        )
-                    }
-                }
-            }
-        }
-
-        // Upcoming Indian Festival Banner
-        if (upcomingFestival != null) {
-            item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = GlassSurface),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(
-                            width = 1.5.dp,
-                            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                listOf(GoldAccent, NeonCyan, RadiantPurple)
-                            ),
-                            shape = RoundedCornerShape(16.dp)
-                        )
-                        .clickable { onOpenFestivalCard(upcomingFestival) }
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(CircleShape)
-                                .background(GoldAccent.copy(alpha = 0.2f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.Celebration, contentDescription = null, tint = GoldAccent)
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "FESTIVAL CELEBRATION",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = GoldAccent,
-                                letterSpacing = 1.sp
-                            )
-                            Text(upcomingFestival.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                            Text(upcomingFestival.wishesHindi.take(45) + "…", fontSize = 11.sp, color = TextSecondary, maxLines = 1)
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Card ➔",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = NeonCyan
-                        )
-                    }
-                }
-            }
-        }
-
-        // Bilingual Daily Inspiration Quote Card
-        item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = GlassSurface),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.FormatQuote, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "आज का सुविचार • Daily Inspiration",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = NeonCyan
-                            )
-                        }
-                        IconButton(
-                            onClick = { onSpeakQuote("${dailyQuote.hindiText} — ${dailyQuote.author}") },
-                            modifier = Modifier.size(28.dp)
-                        ) {
-                            Icon(Icons.Default.VolumeUp, contentDescription = "Listen", tint = TextSecondary, modifier = Modifier.size(18.dp))
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "“${dailyQuote.hindiText}”",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = TextPrimary,
-                        lineHeight = 18.sp
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "“${dailyQuote.englishText}”",
-                        fontSize = 11.sp,
-                        color = TextSecondary,
-                        lineHeight = 15.sp
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "— ${dailyQuote.author}",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = GoldAccent,
-                        modifier = Modifier.align(Alignment.End)
-                    )
-                }
-            }
-        }
-
-        // Privacy & Offline Intelligence Badge
-        item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = SurfaceDark.copy(alpha = 0.7f)),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, CardBorder, RoundedCornerShape(12.dp))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Security, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("100% On-Device Memory", fontSize = 11.sp, color = TextPrimary)
+                        Text("Voice", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                     }
-                    Text("AI Calls: $totalRequests", fontSize = 11.sp, color = NeonCyan)
                 }
             }
-        }
 
-        // Next Up Card
-        item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = GlassSurface),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onNavigateToHub() }
-                    .border(1.dp, NeonCyan.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(CircleShape)
-                            .background(NeonCyan.copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (nextTask != null) Icons.Default.Event else Icons.Default.DoneAll,
-                            contentDescription = null,
-                            tint = NeonCyan
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = if (nextTask != null) "NEXT UP" else "ALL CLEAR",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = NeonCyan,
-                            letterSpacing = 1.sp
-                        )
-                        if (nextTask != null) {
-                            Text(nextTask.title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                            val timeStr = SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(nextTask.triggerTimeEpochMs))
-                            Text("Scheduled for $timeStr", fontSize = 11.sp, color = TextSecondary)
-                        } else {
-                            Text("No pending tasks or reminders", fontSize = 13.sp, color = TextSecondary)
-                        }
-                    }
-                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = TextSecondary)
-                }
-            }
-        }
-
-        // Animated Voice Orb
-        item {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(vertical = 10.dp)
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier.weight(1f)
             ) {
                 GlowingVoiceOrb(
                     isListening = isListening,
                     audioLevelRms = audioLevelRms,
-                    size = 170.dp,
+                    size = 250.dp,
                     onClick = onOrbClick
                 )
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = if (isListening) "Listening to you…" else "Tap orb or shake device to speak",
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    color = if (isListening) NeonCyan else TextPrimary
+                    text = if (isListening) "LISTENING TO VOICE BEAT..." else "TAP CLOUD OR SHAKE TO SPEAK",
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    letterSpacing = 1.5.sp,
+                    color = if (isListening) NeonCyan else TextSecondary
                 )
-            }
-        }
 
-        // AAYA'S SYSTUM Hero Showcase Card
-        item {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = GlassSurface),
+                latestOtp?.let { otp ->
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = Color(0xFF0E1B3A).copy(alpha = 0.9f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF00E676).copy(alpha = 0.7f)),
+                        modifier = Modifier.clickable {
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            cm.setPrimaryClip(android.content.ClipData.newPlainText("AAYA OTP", otp.code))
+                            android.widget.Toast.makeText(context, "OTP ${otp.code} copied!", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Security, contentDescription = null, tint = Color(0xFF00E676), modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "OTP ${otp.code} • Tap to Copy",
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF00E676)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(
-                        width = 1.5.dp,
-                        brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
-                            listOf(NeonCyan, RadiantPurple, ElectricViolet)
-                        ),
-                        shape = RoundedCornerShape(20.dp)
-                    )
-                    .clickable { onOpenSystum() }
+                    .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = GlassSurface,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, NeonCyan.copy(alpha = 0.45f)),
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .weight(1f)
+                        .clickable { onOpenWhatsNew() }
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(46.dp)
-                            .clip(CircleShape)
-                            .background(
-                                androidx.compose.ui.graphics.Brush.linearGradient(
-                                    listOf(NeonCyan, RadiantPurple)
-                                )
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Tune,
-                            contentDescription = null,
-                            tint = DeepIndigoBg,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(14.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "AAYA'S SYSTUM",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Black,
-                                color = TextPrimary,
-                                letterSpacing = 1.sp
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(NeonCyan.copy(alpha = 0.2f))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text("STUDIO", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = NeonCyan)
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "Audio Jam • Wallpapers • Tunes • Booster",
-                            fontSize = 11.sp,
-                            color = TextSecondary
-                        )
-                    }
-                    Text("Explore ➔", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = NeonCyan)
-                }
-            }
-        }
-
-        // Quick Command Tiles
-        item {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text("Zero-Lag Studio & Actions", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
-
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickActionCard(
-                        title = "AAYA Tunes",
-                        subtitle = "Cloud & Local Audio",
-                        icon = Icons.Default.MusicNote,
-                        modifier = Modifier.weight(1f),
-                        onClick = onOpenAayaTunes
-                    )
-                    QuickActionCard(
-                        title = "Audio Jam",
-                        subtitle = "QR Code & Radar Sync",
-                        icon = Icons.Default.Podcasts,
-                        modifier = Modifier.weight(1f),
-                        onClick = onOpenAudioJam
+                    Text(
+                        text = "✨ What's New",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = NeonCyan,
+                        modifier = Modifier.padding(vertical = 10.dp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
                 }
-
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickActionCard(
-                        title = "Wallpapers",
-                        subtitle = "1-Tap Direct Apply",
-                        icon = Icons.Default.Wallpaper,
-                        modifier = Modifier.weight(1f),
-                        onClick = onOpenWallpapers
-                    )
-                    QuickActionCard(
-                        title = "Speed Booster",
-                        subtitle = "Clean RAM & Battery",
-                        icon = Icons.Default.Speed,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onOpenFeature("optimize my phone") }
-                    )
-                }
-
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickActionCard(
-                        title = "Morning Brief",
-                        subtitle = "Weather & Tasks",
-                        icon = Icons.Default.WbSunny,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onOpenFeature("good morning aaya") }
-                    )
-                    QuickActionCard(
-                        title = "Hisab-Kitab",
-                        subtitle = "Expense Tracker ₹",
-                        icon = Icons.Default.AccountBalanceWallet,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onOpenFeature("Kitna kharch hua aaj?") }
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = GlassSurface,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, GoldAccent.copy(alpha = 0.45f)),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onOpenUpcoming() }
+                ) {
+                    Text(
+                        text = "🚀 Upcoming",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = GoldAccent,
+                        modifier = Modifier.padding(vertical = 10.dp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
                 }
-
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickActionCard(
-                        title = "Voice Camera",
-                        subtitle = "3s Hands-Free",
-                        icon = Icons.Default.CameraAlt,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onOpenFeature("Take a photo") }
-                    )
-                    QuickActionCard(
-                        title = "Emergency SOS",
-                        subtitle = "Strobe Beacon",
-                        icon = Icons.Default.Warning,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onOpenFeature("SOS") }
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = GlassSurface,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, RadiantPurple.copy(alpha = 0.5f)),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onOpenSystum() }
+                ) {
+                    Text(
+                        text = "⚡ SYSTUM",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = RadiantPurple,
+                        modifier = Modifier.padding(vertical = 10.dp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
                 }
             }

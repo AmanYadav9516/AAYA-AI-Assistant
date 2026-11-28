@@ -205,6 +205,27 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_service_config" />
         </service>
+
+        <!-- Phase 1: Smart OTP Reader & VIP Notification Shield Service -->
+        <service
+            android:name=".engine.shield.AayaNotificationListenerService"
+            android:label="AAYA Smart OTP &amp; VIP Shield"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- Phase 3: Smart Call Manager Screening Service -->
+        <service
+            android:name=".engine.telephony.AayaCallScreeningService"
+            android:permission="android.permission.BIND_SCREENING_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>

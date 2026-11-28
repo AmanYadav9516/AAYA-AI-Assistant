@@ -145,4 +145,20 @@ interface AayaDao {
 
     @Delete
     suspend fun deleteExpense(expense: com.aaya.assistant.data.model.ExpenseItem)
+
+    // Phase 3: Blocked Contacts operations
+    @Query("SELECT * FROM aaya_blocked_contacts ORDER BY createdAtMs DESC")
+    fun getAllBlockedContacts(): Flow<List<com.aaya.assistant.data.model.BlockedContact>>
+
+    @Query("SELECT * FROM aaya_blocked_contacts")
+    suspend fun getAllBlockedContactsSync(): List<com.aaya.assistant.data.model.BlockedContact>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertBlockedContact(contact: com.aaya.assistant.data.model.BlockedContact): Long
+
+    @Delete
+    suspend fun deleteBlockedContact(contact: com.aaya.assistant.data.model.BlockedContact)
+
+    @Query("DELETE FROM aaya_blocked_contacts WHERE name LIKE '%' || :name || '%' OR phoneNumber LIKE '%' || :name || '%'")
+    suspend fun unblockByNameOrPhone(name: String): Int
 }

@@ -19,10 +19,14 @@ class MultilingualContactMatcher(private val context: Context) {
 
     private val relationshipAliases = mapOf(
         "mother" to listOf("mummy", "maa", "mom", "mama", "mother", "ammi", "mataji"),
-        "father" to listOf("papa", "dad", "daddy", "father", "abbu", "pitaji"),
+        "father" to listOf("papa", "dad", "daddy", "father", "abbu", "pitaji", "babuji"),
         "brother" to listOf("bhai", "bhaiya", "bro", "brother", "bhaijaan"),
         "sister" to listOf("didi", "behan", "sis", "sister", "aapi"),
-        "spouse" to listOf("wife", "husband", "jaan")
+        "spouse" to listOf("wife", "husband", "jaan", "partner", "baby"),
+        "boss" to listOf("boss", "manager", "director", "lead", "team lead"),
+        "best_friend" to listOf("best friend", "bestie", "dost", "yaar", "jigri", "bff"),
+        "professor" to listOf("professor", "prof", "teacher", "hod", "mentor"),
+        "doctor" to listOf("doctor", "dr", "doc", "clinic")
     )
 
     suspend fun resolveAndFindContact(spokenTarget: String): ContactMatchResult? {

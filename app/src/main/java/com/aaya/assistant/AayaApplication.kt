@@ -72,6 +72,19 @@ class AayaApplication : Application() {
         } catch (t: Throwable) {
             // Safeguarded
         }
+
+        // Phase 2: Start Battery & Network Intelligence monitors
+        try {
+            com.aaya.assistant.engine.device.NetworkIntelligenceEngine.startMonitoring(this)
+            val batteryFilter = android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(com.aaya.assistant.engine.sensor.BatteryReceiver(), batteryFilter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(com.aaya.assistant.engine.sensor.BatteryReceiver(), batteryFilter)
+            }
+        } catch (t: Throwable) {
+            // Safeguarded
+        }
     }
 
     private fun createNotificationChannels() {

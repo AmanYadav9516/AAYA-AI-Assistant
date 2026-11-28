@@ -27,8 +27,11 @@ import com.aaya.assistant.engine.audio.AayaMusicPlayer
 import com.aaya.assistant.engine.audio.AudioJamServer
 import com.aaya.assistant.engine.briefing.MorningBriefingManager
 import com.aaya.assistant.engine.device.DeviceBooster
+import com.aaya.assistant.ui.autocare.AutoCareHubDialog
+import com.aaya.assistant.ui.comm.CallAndDigestHubDialog
 import com.aaya.assistant.ui.music.AudioJamDialog
 import com.aaya.assistant.ui.music.AudioMixerDialog
+import com.aaya.assistant.ui.shield.AayaShieldDialog
 import com.aaya.assistant.ui.theme.*
 import kotlinx.coroutines.launch
 
@@ -45,6 +48,11 @@ fun AayaSystumScreen(
 
     var showJamDialog by remember { mutableStateOf(false) }
     var showMixerDialog by remember { mutableStateOf(false) }
+    var showShieldDialog by remember { mutableStateOf(false) }
+    var showAutoCareDialog by remember { mutableStateOf(false) }
+    var showCallDigestDialog by remember { mutableStateOf(false) }
+    var showWhatsNewDialog by remember { mutableStateOf(false) }
+    var whatsNewInitialTab by remember { mutableIntStateOf(0) }
     var isBoosting by remember { mutableStateOf(false) }
 
     if (showJamDialog) {
@@ -53,6 +61,31 @@ fun AayaSystumScreen(
 
     if (showMixerDialog) {
         AudioMixerDialog(onDismiss = { showMixerDialog = false })
+    }
+
+    if (showShieldDialog) {
+        AayaShieldDialog(onDismiss = { showShieldDialog = false })
+    }
+
+    if (showAutoCareDialog) {
+        AutoCareHubDialog(
+            onDismiss = { showAutoCareDialog = false },
+            onSpeakText = onSpeakText
+        )
+    }
+
+    if (showCallDigestDialog) {
+        CallAndDigestHubDialog(
+            onDismiss = { showCallDigestDialog = false },
+            onSpeakText = onSpeakText
+        )
+    }
+
+    if (showWhatsNewDialog) {
+        WhatsNewAndUpcomingDialog(
+            initialTab = whatsNewInitialTab,
+            onDismiss = { showWhatsNewDialog = false }
+        )
     }
 
     LazyColumn(
@@ -228,6 +261,152 @@ fun AayaSystumScreen(
                     letterSpacing = 1.sp
                 )
                 Spacer(modifier = Modifier.height(10.dp))
+
+                // Smart OTP & VIP Shield Tile (Phase 1)
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = GlassSurface),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, Color(0xFF00E676).copy(alpha = 0.45f), RoundedCornerShape(20.dp))
+                        .clickable { showShieldDialog = true }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF00E676).copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Security, contentDescription = null, tint = Color(0xFF00E676), modifier = Modifier.size(24.dp))
+                        }
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Smart OTP & VIP Shield", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                            Text("On-device OTP vault, VIP priority & custom haptics", fontSize = 11.sp, color = TextSecondary)
+                        }
+                        Text("Open 🛡️", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF00E676))
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Phase 2: Routines, Sleep, Battery & Network Hub Tile
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = GlassSurface),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, RadiantPurple.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
+                        .clickable { showAutoCareDialog = true }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(CircleShape)
+                                .background(RadiantPurple.copy(alpha = 0.2f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = RadiantPurple, modifier = Modifier.size(24.dp))
+                        }
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Routines & Auto-Care Hub", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                            Text("Class/Sleep modes, Battery & Network intelligence", fontSize = 11.sp, color = TextSecondary)
+                        }
+                        Text("Manage ⚡", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = RadiantPurple)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Phase 3: Call Blocker, Missed Call Auto-SMS & AI Digest Hub Tile
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = GlassSurface),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, NeonCyan.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
+                        .clickable { showCallDigestDialog = true }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(CircleShape)
+                                .background(NeonCyan.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.PhoneInTalk, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(24.dp))
+                        }
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Call, Digest & Reply Hub", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                            Text("Call blocking, missed call SMS, what I missed & reply", fontSize = 11.sp, color = TextSecondary)
+                        }
+                        Text("Open 📞", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NeonCyan)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // What's New & Upcoming Updates Tile
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = GlassSurface),
+                        modifier = Modifier
+                            .weight(1f)
+                            .border(1.dp, NeonCyan.copy(alpha = 0.4f), RoundedCornerShape(18.dp))
+                            .clickable {
+                                whatsNewInitialTab = 0
+                                showWhatsNewDialog = true
+                            }
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Text("✨ What's New", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = NeonCyan)
+                            Text("All v3.5.0 features", fontSize = 11.sp, color = TextSecondary)
+                        }
+                    }
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = GlassSurface),
+                        modifier = Modifier
+                            .weight(1f)
+                            .border(1.dp, GoldAccent.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+                            .clickable {
+                                whatsNewInitialTab = 1
+                                showWhatsNewDialog = true
+                            }
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Text("🚀 Upcoming", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = GoldAccent)
+                            Text("Special lab & Audio Jam", fontSize = 11.sp, color = TextSecondary)
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // Device Booster Tile
                 Card(

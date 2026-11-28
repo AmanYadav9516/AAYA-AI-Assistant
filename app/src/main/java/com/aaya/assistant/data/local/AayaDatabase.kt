@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.aaya.assistant.data.model.AuditLogItem
+import com.aaya.assistant.data.model.BlockedContact
 import com.aaya.assistant.data.model.ExpenseItem
 import com.aaya.assistant.data.model.MemoryItem
 import com.aaya.assistant.data.model.NoteItem
@@ -22,9 +23,10 @@ import com.aaya.assistant.data.model.VipContact
         ScheduledTask::class,
         TimetableEntry::class,
         AuditLogItem::class,
-        ExpenseItem::class
+        ExpenseItem::class,
+        BlockedContact::class
     ],
-    version = 3,
+    version = 5,
     exportSchema = false
 )
 abstract class AayaDatabase : RoomDatabase() {

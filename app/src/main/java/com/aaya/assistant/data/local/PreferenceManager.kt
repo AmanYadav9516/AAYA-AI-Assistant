@@ -189,6 +189,76 @@ class PreferenceManager(context: Context) {
         get() = securePrefs.getBoolean(KEY_HAS_ACCEPTED_AGREEMENT, false)
         set(value) = securePrefs.edit().putBoolean(KEY_HAS_ACCEPTED_AGREEMENT, value).apply()
 
+    // Phase 1: Smart OTP & VIP Shield Settings
+    var isOtpReaderEnabled: Boolean
+        get() = securePrefs.getBoolean(KEY_OTP_READER_ENABLED, true)
+        set(value) = securePrefs.edit().putBoolean(KEY_OTP_READER_ENABLED, value).apply()
+
+    var autoClearOtpEnabled: Boolean
+        get() = securePrefs.getBoolean(KEY_AUTO_CLEAR_OTP, false)
+        set(value) = securePrefs.edit().putBoolean(KEY_AUTO_CLEAR_OTP, value).apply()
+
+    var vipShieldEnabled: Boolean
+        get() = securePrefs.getBoolean(KEY_VIP_SHIELD_ENABLED, false)
+        set(value) = securePrefs.edit().putBoolean(KEY_VIP_SHIELD_ENABLED, value).apply()
+
+    var emergencyKeywordBypassEnabled: Boolean
+        get() = securePrefs.getBoolean(KEY_EMERGENCY_KEYWORD_BYPASS, true)
+        set(value) = securePrefs.edit().putBoolean(KEY_EMERGENCY_KEYWORD_BYPASS, value).apply()
+
+    var vipWhatsAppAllowed: Boolean
+        get() = securePrefs.getBoolean(KEY_VIP_WHATSAPP_ALLOWED, true)
+        set(value) = securePrefs.edit().putBoolean(KEY_VIP_WHATSAPP_ALLOWED, value).apply()
+
+    var vipSmsAllowed: Boolean
+        get() = securePrefs.getBoolean(KEY_VIP_SMS_ALLOWED, true)
+        set(value) = securePrefs.edit().putBoolean(KEY_VIP_SMS_ALLOWED, value).apply()
+
+    // Phase 2: Smart Routines, Sleep, Battery & Network Intelligence
+    var activeRoutineMode: String
+        get() = securePrefs.getString(KEY_ACTIVE_ROUTINE_MODE, "NONE") ?: "NONE"
+        set(value) = securePrefs.edit().putString(KEY_ACTIVE_ROUTINE_MODE, value).apply()
+
+    var prevRingerMode: Int
+        get() = securePrefs.getInt(KEY_PREV_RINGER_MODE, -1)
+        set(value) = securePrefs.edit().putInt(KEY_PREV_RINGER_MODE, value).apply()
+
+    var prevVipShieldState: Boolean
+        get() = securePrefs.getBoolean(KEY_PREV_VIP_SHIELD_STATE, false)
+        set(value) = securePrefs.edit().putBoolean(KEY_PREV_VIP_SHIELD_STATE, value).apply()
+
+    var batteryAlertThreshold: Int
+        get() = securePrefs.getInt(KEY_BATTERY_ALERT_THRESHOLD, 20)
+        set(value) = securePrefs.edit().putInt(KEY_BATTERY_ALERT_THRESHOLD, value).apply()
+
+    var batteryHealthAlertEnabled: Boolean
+        get() = securePrefs.getBoolean(KEY_BATTERY_HEALTH_ALERT, true)
+        set(value) = securePrefs.edit().putBoolean(KEY_BATTERY_HEALTH_ALERT, value).apply()
+
+    var fastDrainAlertEnabled: Boolean
+        get() = securePrefs.getBoolean(KEY_FAST_DRAIN_ALERT, true)
+        set(value) = securePrefs.edit().putBoolean(KEY_FAST_DRAIN_ALERT, value).apply()
+
+    var networkMonitorEnabled: Boolean
+        get() = securePrefs.getBoolean(KEY_NETWORK_MONITOR, true)
+        set(value) = securePrefs.edit().putBoolean(KEY_NETWORK_MONITOR, value).apply()
+
+    var networkLocalHistoryEnabled: Boolean
+        get() = securePrefs.getBoolean(KEY_NETWORK_LOCAL_HISTORY, false)
+        set(value) = securePrefs.edit().putBoolean(KEY_NETWORK_LOCAL_HISTORY, value).apply()
+
+    // Phase 3: Missed Call Assistant
+    var missedCallAutoReplyEnabled: Boolean
+        get() = securePrefs.getBoolean(KEY_MISSED_CALL_AUTO_REPLY, false)
+        set(value) = securePrefs.edit().putBoolean(KEY_MISSED_CALL_AUTO_REPLY, value).apply()
+
+    var missedCallReplyText: String
+        get() = securePrefs.getString(
+            KEY_MISSED_CALL_REPLY_TEXT,
+            "Sorry, I couldn't answer your call. I'll get back to you when I'm available."
+        ) ?: "Sorry, I couldn't answer your call. I'll get back to you when I'm available."
+        set(value) = securePrefs.edit().putString(KEY_MISSED_CALL_REPLY_TEXT, value).apply()
+
     companion object {
         private const val KEY_API_KEY = "gemini_api_key"
         private const val KEY_ASSISTANT_NAME = "assistant_name"
@@ -235,5 +305,21 @@ class PreferenceManager(context: Context) {
         private const val KEY_USER_DOB = "user_dob"
         private const val KEY_USER_LOCATION = "user_location"
         private const val KEY_HAS_ACCEPTED_AGREEMENT = "has_accepted_agreement"
+        private const val KEY_OTP_READER_ENABLED = "otp_reader_enabled"
+        private const val KEY_AUTO_CLEAR_OTP = "auto_clear_otp"
+        private const val KEY_VIP_SHIELD_ENABLED = "vip_shield_enabled"
+        private const val KEY_EMERGENCY_KEYWORD_BYPASS = "emergency_keyword_bypass"
+        private const val KEY_VIP_WHATSAPP_ALLOWED = "vip_whatsapp_allowed"
+        private const val KEY_VIP_SMS_ALLOWED = "vip_sms_allowed"
+        private const val KEY_ACTIVE_ROUTINE_MODE = "active_routine_mode"
+        private const val KEY_PREV_RINGER_MODE = "prev_ringer_mode"
+        private const val KEY_PREV_VIP_SHIELD_STATE = "prev_vip_shield_state"
+        private const val KEY_BATTERY_ALERT_THRESHOLD = "battery_alert_threshold"
+        private const val KEY_BATTERY_HEALTH_ALERT = "battery_health_alert"
+        private const val KEY_FAST_DRAIN_ALERT = "fast_drain_alert"
+        private const val KEY_NETWORK_MONITOR = "network_monitor"
+        private const val KEY_NETWORK_LOCAL_HISTORY = "network_local_history"
+        private const val KEY_MISSED_CALL_AUTO_REPLY = "missed_call_auto_reply"
+        private const val KEY_MISSED_CALL_REPLY_TEXT = "missed_call_reply_text"
     }
 }

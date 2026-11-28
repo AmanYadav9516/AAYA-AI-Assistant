@@ -1,9 +1,11 @@
 package com.aaya.assistant.engine.telephony
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.database.Cursor
 import android.media.AudioManager
 import android.net.Uri
@@ -12,11 +14,13 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.ContactsContract
 import android.telecom.TelecomManager
+import android.telephony.SmsManager
 import android.telephony.TelephonyManager
+import androidx.core.content.ContextCompat
 import com.aaya.assistant.AayaApplication
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import com.aaya.assistant.engine.shield.DigestNotification
+import com.aaya.assistant.engine.shield.OtpAndVipShieldManager
+import java.util.concurrent.ConcurrentHashMap
 
 class CallStateReceiver : BroadcastReceiver() {
 
@@ -31,27 +35,79 @@ class CallStateReceiver : BroadcastReceiver() {
         val prefs = app.preferenceManager
         val tts = app.ttsManager
 
-        if (stateStr == TelephonyManager.EXTRA_STATE_RINGING) {
-            if (!prefs.isDrivingCallAnnounceEnabled) return
+        when (stateStr) {
+            TelephonyManager.EXTRA_STATE_RINGING -> {
+                wasRinging = true
+                wasOffhook = false
+                if (!incomingNumber.isNullOrBlank()) {
+                    lastRingingNumber = incomingNumber
+                }
 
-            val callerName = getContactName(context, incomingNumber) ?: "Unknown Caller"
-            val announcement = if (callerName != "Unknown Caller") {
-                "$callerName is calling. Say 'Uthao' or press answer."
-            } else {
-                "Call from an unknown number. Say 'Uthao' to answer."
+                if (prefs.isDrivingCallAnnounceEnabled) {
+                    val callerName = getContactName(context, incomingNumber) ?: "Unknown Caller"
+                    val announcement = if (callerName != "Unknown Caller") {
+                        "$callerName is calling. Say 'Uthao' or press answer."
+                    } else {
+                        "Call from an unknown number. Say 'Uthao' to answer."
+                    }
+
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        tts.speak(announcement)
+                    }, 800)
+
+                    if (prefs.isAutoAnswerSpeakerEnabled) {
+                        Handler(Looper.getMainLooper()).postDelayed({
+                            answerOnSpeakerphone(context)
+                        }, 2500)
+                    }
+                }
             }
+            TelephonyManager.EXTRA_STATE_OFFHOOK -> {
+                wasOffhook = true
+            }
+            TelephonyManager.EXTRA_STATE_IDLE -> {
+                if (wasRinging && !wasOffhook) {
+                    val number = lastRingingNumber
+                    val callerLabel = getContactName(context, number) ?: number ?: "Unknown Caller"
+                    OtpAndVipShieldManager.addToDigest(
+                        DigestNotification(
+                            id = "missed_${System.currentTimeMillis()}",
+                            appName = "Phone",
+                            packageName = "com.android.dialer",
+                            title = "Missed Call: $callerLabel",
+                            text = number ?: "Private Number",
+                            category = "MISSED_CALL"
+                        )
+                    )
 
-            Handler(Looper.getMainLooper()).postDelayed({
-                tts.speak(announcement)
-            }, 800)
-
-            // Auto answer on speakerphone if enabled in settings
-            if (prefs.isAutoAnswerSpeakerEnabled) {
-                Handler(Looper.getMainLooper()).postDelayed({
-                    answerOnSpeakerphone(context)
-                }, 2500)
+                    if (prefs.missedCallAutoReplyEnabled && !number.isNullOrBlank()) {
+                        sendAutoReplyIfEligible(context, number, prefs.missedCallReplyText)
+                    }
+                }
+                wasRinging = false
+                wasOffhook = false
+                lastRingingNumber = null
             }
         }
+    }
+
+    private fun sendAutoReplyIfEligible(context: Context, phoneNumber: String, replyText: String) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+            return
+        }
+        val clean = phoneNumber.replace("[^0-9+]".toRegex(), "")
+        if (clean.length < 7) return
+
+        val now = System.currentTimeMillis()
+        val lastSent = recentAutoReplies[clean] ?: 0L
+        if (now - lastSent < AUTO_REPLY_COOLDOWN_MS) return // Anti-duplicate guard
+
+        recentAutoReplies[clean] = now
+        try {
+            val smsManager = context.getSystemService(SmsManager::class.java)
+                ?: @Suppress("DEPRECATION") SmsManager.getDefault()
+            smsManager.sendTextMessage(clean, null, replyText, null, null)
+        } catch (_: Exception) {}
     }
 
     private fun getContactName(context: Context, phoneNumber: String?): String? {
@@ -72,6 +128,12 @@ class CallStateReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        private var wasRinging = false
+        private var wasOffhook = false
+        private var lastRingingNumber: String? = null
+        private val recentAutoReplies = ConcurrentHashMap<String, Long>()
+        private const val AUTO_REPLY_COOLDOWN_MS = 30 * 60 * 1000L
+
         @SuppressLint("MissingPermission")
         fun answerOnSpeakerphone(context: Context): Boolean {
             return try {

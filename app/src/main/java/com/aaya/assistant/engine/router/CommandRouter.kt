@@ -150,6 +150,205 @@ class CommandRouter(
             return@withContext ExecutionResult(msg, "Go Home", handledLocally = true)
         }
 
+        // 0. PHASE 1 FAST LOCAL ROUTE: Smart OTP Reader (100% On-Device Privacy)
+        if (lower.contains("otp") && (lower.contains("tell") || lower.contains("read") || lower.contains("batao") ||
+                lower.contains("kya") || lower.contains("what") || lower.contains("clear") || lower.contains("delete"))) {
+            if (lower.contains("clear") || lower.contains("delete") || lower.contains("hatao")) {
+                com.aaya.assistant.engine.shield.OtpAndVipShieldManager.clearOtpAndNotification()
+                val msg = "OTP cleared from memory and notification bar."
+                speak(msg)
+                return@withContext ExecutionResult(msg, "OTP Cleared", handledLocally = true)
+            }
+            if (!com.aaya.assistant.engine.shield.OtpAndVipShieldManager.isNotificationListenerEnabled(context)) {
+                val msg = "Please enable AAYA Notification Shield access in AAYA's Systum first so I can detect OTPs privately on your device."
+                speak(msg)
+                return@withContext ExecutionResult(msg, "Need Notification Access", handledLocally = true)
+            }
+            if (!com.aaya.assistant.engine.shield.OtpAndVipShieldManager.isDeviceUnlocked(context)) {
+                val msg = "For your security, please unlock your phone before I read your OTP."
+                speak(msg)
+                return@withContext ExecutionResult(msg, "Device Locked", handledLocally = true)
+            }
+            val otp = com.aaya.assistant.engine.shield.OtpAndVipShieldManager.getValidOtp()
+            if (otp == null) {
+                val msg = "No recent OTP found on your device."
+                speak(msg)
+                return@withContext ExecutionResult(msg, "No OTP", handledLocally = true)
+            }
+            val spacedDigits = otp.code.toCharArray().joinToString(" ")
+            val isHeadset = com.aaya.assistant.engine.shield.OtpAndVipShieldManager.isHeadsetConnected(context)
+            val msg = if (isHeadset) {
+                "Your OTP from ${otp.senderOrApp} is $spacedDigits."
+            } else {
+                "OTP from ${otp.senderOrApp} is $spacedDigits. Be careful, speaker is active."
+            }
+            speak(msg)
+            return@withContext ExecutionResult(msg, "OTP: ${otp.senderOrApp}", handledLocally = true)
+        }
+
+        // 0.5 PHASE 1 FAST LOCAL ROUTE: VIP Notification Shield & Relationship VIP
+        if (lower.contains("vip") && (lower.contains("enable") || lower.contains("on") || lower.contains("start") ||
+                lower.contains("silent") || lower.contains("except") || lower.contains("chalu"))) {
+            prefs.vipShieldEnabled = true
+            deviceController.setDoNotDisturb(true)
+            val msg = "VIP Notification Shield activated. Non-essential alerts are silenced; only VIPs and urgent messages will come through."
+            speak(msg)
+            logAudit("MODE", "Activated VIP Notification Shield")
+            return@withContext ExecutionResult(msg, "VIP Shield ON", handledLocally = true)
+        }
+        if (lower.contains("vip") && (lower.contains("disable") || lower.contains("off") || lower.contains("stop") || lower.contains("band"))) {
+            prefs.vipShieldEnabled = false
+            deviceController.setDoNotDisturb(false)
+            val msg = "VIP Notification Shield disabled. Normal notifications restored."
+            speak(msg)
+            logAudit("MODE", "Disabled VIP Notification Shield")
+            return@withContext ExecutionResult(msg, "VIP Shield OFF", handledLocally = true)
+        }
+        if (lower.contains("vip") && (lower.contains("add") || lower.contains("make") || lower.contains("banao"))) {
+            val targetName = query
+                .replace("add", "", ignoreCase = true)
+                .replace("make", "", ignoreCase = true)
+                .replace("to vip", "", ignoreCase = true)
+                .replace("vip", "", ignoreCase = true)
+                .replace("aaya", "", ignoreCase = true)
+                .trim()
+            val match = contactMatcher.resolveAndFindContact(targetName)
+            if (match != null) {
+                db.aayaDao().insertVipContact(
+                    com.aaya.assistant.data.model.VipContact(
+                        name = match.contactName,
+                        phoneNumber = match.phoneNumber,
+                        relationship = match.relationshipMatched?.replaceFirstChar { it.uppercase() } ?: "VIP"
+                    )
+                )
+                val msg = "${match.contactName} has been added to your VIP Shield list."
+                speak(msg)
+                return@withContext ExecutionResult(msg, "Added VIP: ${match.contactName}", handledLocally = true)
+            }
+        }
+
+        // 0.7 PHASE 2 FAST LOCAL ROUTE: Smart Routines & Sleep Manager
+        if (lower.contains("going to class") || lower.contains("class mode") || lower.contains("going to lecture")) {
+            val msg = com.aaya.assistant.engine.lifestyle.SmartRoutineAndSleepManager.activateClassRoutine(context)
+            speak(msg)
+            logAudit("MODE", "Activated Class Routine")
+            return@withContext ExecutionResult(msg, "Class Mode ON", handledLocally = true)
+        }
+        if (lower.contains("going to sleep") || lower.contains("good night") || lower.contains("sone ja raha")) {
+            val msg = com.aaya.assistant.engine.lifestyle.SmartRoutineAndSleepManager.activateSleepMode(context)
+            speak(msg)
+            logAudit("MODE", "Activated Sleep Mode")
+            return@withContext ExecutionResult(msg, "Sleep Mode ON", handledLocally = true)
+        }
+        if (lower.contains("class ended") || lower.contains("class khatam") || lower.contains("restore settings") ||
+            lower.contains("i'm awake") || lower.contains("im awake") || lower.contains("utha gaya")) {
+            val msg = com.aaya.assistant.engine.lifestyle.SmartRoutineAndSleepManager.restorePreviousState(context)
+            speak(msg)
+            logAudit("MODE", "Restored Previous Settings")
+            return@withContext ExecutionResult(msg, "Settings Restored", handledLocally = true)
+        }
+
+        // 0.8 PHASE 2 FAST LOCAL ROUTE: Battery & Network Intelligence
+        if (lower.contains("battery") && (lower.contains("notify") || lower.contains("warn") || lower.contains("alert") || lower.contains("reaches"))) {
+            val numMatch = Regex("(\\d{1,2})").find(lower)
+            val pct = numMatch?.groupValues?.getOrNull(1)?.toIntOrNull()?.coerceIn(5, 95) ?: 20
+            prefs.batteryAlertThreshold = pct
+            val msg = "Got it. I will notify you whenever your battery reaches $pct percent."
+            speak(msg)
+            return@withContext ExecutionResult(msg, "Battery Alert: $pct%", handledLocally = true)
+        }
+        if (lower.contains("battery status") || lower.contains("battery kitni")) {
+            val info = com.aaya.assistant.engine.device.BatteryIntelligenceEngine.getLiveBatteryInfo(context)
+            val msg = "Your battery is at ${info.levelPct} percent (${info.statusSummary})."
+            speak(msg)
+            return@withContext ExecutionResult(msg, "Battery ${info.levelPct}%", handledLocally = true)
+        }
+        if (lower.contains("network") && (lower.contains("warn") || lower.contains("poor") || lower.contains("status") || lower.contains("kaisa"))) {
+            prefs.networkMonitorEnabled = true
+            val net = com.aaya.assistant.engine.device.NetworkIntelligenceEngine.refreshCurrentStatus(context)
+            val quality = if (net.isWeakOrPoor) "weak or unvalidated" else "strong and validated"
+            val msg = "Network monitoring is active. You are currently on ${net.transport} and internet connectivity is $quality."
+            speak(msg)
+            return@withContext ExecutionResult(msg, "Network: ${net.transport}", handledLocally = true)
+        }
+
+        // 0.9 PHASE 3 FAST LOCAL ROUTE: Smart Call Blocking, Notification Digest & Intelligent Reply
+        if (lower.contains("unblock") && (lower.contains("call") || lower.contains("from") || lower.split(" ").size <= 4)) {
+            val targetName = query
+                .replace("unblock calls from", "", ignoreCase = true)
+                .replace("unblock", "", ignoreCase = true)
+                .replace("aaya", "", ignoreCase = true)
+                .trim()
+            val removed = if (targetName.isNotBlank()) db.aayaDao().unblockByNameOrPhone(targetName) else 0
+            val msg = if (removed > 0) "Unblocked calls from $targetName." else "Could not find $targetName in your blocked list."
+            speak(msg)
+            return@withContext ExecutionResult(msg, "Unblocked: $targetName", handledLocally = true)
+        }
+
+        if (lower.contains("block") && (lower.contains("call") || lower.contains("number") || lower.contains("from"))) {
+            val targetName = query
+                .replace("block calls from", "", ignoreCase = true)
+                .replace("block call from", "", ignoreCase = true)
+                .replace("block", "", ignoreCase = true)
+                .replace("for 2 hours", "", ignoreCase = true)
+                .replace("for 1 hour", "", ignoreCase = true)
+                .replace("aaya", "", ignoreCase = true)
+                .trim()
+            val match = contactMatcher.resolveAndFindContact(targetName)
+            if (match != null) {
+                val hoursMatch = Regex("(\\d+)\\s*hour").find(lower)
+                val hours = hoursMatch?.groupValues?.getOrNull(1)?.toLongOrNull()
+                val expires = if (hours != null) System.currentTimeMillis() + hours * 3600_000L else null
+                db.aayaDao().insertBlockedContact(
+                    com.aaya.assistant.data.model.BlockedContact(
+                        name = match.contactName,
+                        phoneNumber = match.phoneNumber,
+                        blockType = if (expires != null) "TEMPORARY" else "PERMANENT",
+                        expiresAtMs = expires
+                    )
+                )
+                val durationStr = if (hours != null) " for $hours hours" else ""
+                val msg = "Blocked calls from ${match.contactName}$durationStr."
+                speak(msg)
+                logAudit("CALL_BLOCK", msg)
+                return@withContext ExecutionResult(msg, "Blocked: ${match.contactName}", handledLocally = true)
+            }
+        }
+
+        if (lower.contains("what i missed") || lower.contains("what did i miss") || lower.contains("kya miss hua")) {
+            val items = com.aaya.assistant.engine.shield.OtpAndVipShieldManager.digestItems.value
+            val msg = if (items.isEmpty()) {
+                "You're all caught up! No missed notifications or calls recorded."
+            } else {
+                val vips = items.count { it.category == "VIP" || it.category == "URGENT" }
+                val missed = items.count { it.category == "MISSED_CALL" }
+                val groups = items.count { it.category == "GROUP" }
+                val promos = items.count { it.category == "PROMO" }
+                "Here is what you missed: $vips VIP or urgent messages, $missed missed calls, $groups group messages, and $promos promotional notifications."
+            }
+            speak(msg)
+            return@withContext ExecutionResult(msg, "Digest: ${items.size} items", handledLocally = true)
+        }
+
+        if ((lower.contains("prepare a reply") || lower.contains("draft a reply") || lower.contains("reply to")) &&
+            !lower.contains("missed call")) {
+            val targetName = query
+                .replace("prepare a reply to my", "", ignoreCase = true)
+                .replace("prepare a reply to", "", ignoreCase = true)
+                .replace("draft a reply to my", "", ignoreCase = true)
+                .replace("draft a reply to", "", ignoreCase = true)
+                .replace("reply to", "", ignoreCase = true)
+                .replace("aaya", "", ignoreCase = true)
+                .trim()
+            val match = contactMatcher.resolveAndFindContact(targetName)
+            val resolvedName = match?.contactName ?: targetName.ifBlank { "Contact" }
+            val resolvedPhone = match?.phoneNumber ?: ""
+            com.aaya.assistant.engine.comm.IntelligentReplyAssistant.openDraftPopup(resolvedName, resolvedPhone, "")
+            val msg = "I've prepared smart reply drafts for $resolvedName. You can review, edit, and send from the popup."
+            speak(msg)
+            return@withContext ExecutionResult(msg, "Reply Draft: $resolvedName", handledLocally = true)
+        }
+
         // 1. FAST LOCAL ROUTE: Flashlight / Torch (100% Offline)
         val isTorchCommand = lower.contains("torch") || lower.contains("flashlight")
         if (isTorchCommand) {
